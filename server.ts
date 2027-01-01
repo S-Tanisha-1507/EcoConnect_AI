@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,6 +16,31 @@ const MODEL_NAME = 'gemini-helium';
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+const ALLOWED_FRONTEND_ORIGIN = 'https://s-tanisha-1507.github.io';
+
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const requestOrigin = req.headers.origin;
+  res.append('Vary', 'Origin');
+
+  if (requestOrigin === ALLOWED_FRONTEND_ORIGIN) {
+    res.setHeader('Access-Control-Allow-Origin', ALLOWED_FRONTEND_ORIGIN);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+
+  if (req.method === 'OPTIONS') {
+    if (requestOrigin === ALLOWED_FRONTEND_ORIGIN) {
+      res.status(204).end();
+      return;
+    }
+    res.status(403).json({ error: 'Cross-origin request not allowed.' });
+    return;
+  }
+
+  next();
+});
 
 app.use(express.json({ limit: '8mb' }));
 
